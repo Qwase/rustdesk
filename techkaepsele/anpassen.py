@@ -58,6 +58,37 @@ ersetze(C, 'fn get_api_server_(api: String, custom: String) -> String {\n',
         'fn get_api_server_(api: String, custom: String) -> String {\n'
         '    return String::new();\n')
 
+# 3b. Keine fremden Server fuer die Adressermittlung. Upstream fragt beim Start
+#     und beim Verbindungsaufbau vier oeffentliche STUN-Server (Cloudflare,
+#     Google, Antisip, Nextcloud) nach der eigenen Adresse und loest in reinen
+#     IPv6-Netzen Adressen ueber nip.io auf. Der Datenschutzhinweis im Cockpit
+#     sagt zu, dass das Programm nur rd.quasebarth.org fragt; der Probelauf im
+#     Build prueft es. Direkte Verbindungen bleiben moeglich.
+W = 'libs/hbb_common/src/webrtc.rs'
+ersetze(W, '''static DEFAULT_ICE_SERVERS: [&str; 4] = [
+    "stun:stun.cloudflare.com:3478",
+    "stun:stun.l.google.com:19302",
+    "stun:stun.antisip.com:3478",
+    "stun:stun.nextcloud.com:443",
+];''', 'static DEFAULT_ICE_SERVERS: [&str; 0] = [];')
+ersetze(W, '        if !has_stun {\n', '        if !has_stun && !DEFAULT_ICE_SERVERS.is_empty() {\n')
+ersetze(C, '''    Some(tokio::spawn(async {
+        use hbb_common::futures::future::{select_ok, FutureExt};
+''', '''    // select_ok verlangt mindestens einen Eintrag
+    if hbb_common::webrtc::WebRTCStream::default_stun_servers().is_empty() {
+        return None;
+    }
+    Some(tokio::spawn(async {
+        use hbb_common::futures::future::{select_ok, FutureExt};
+''')
+N = 'libs/hbb_common/src/socket_client.rs'
+ersetze(N, '''    tokio::net::lookup_host(format!("{}.nip.io:{}", addr.ip(), addr.port()))
+        .await?
+        .find(|x| x.is_ipv6())
+        .context("Failed to get ipv6 from nip.io")
+''', '    anyhow::bail!("no IPv6 route to {}", addr)\n')
+ersetze(N, 'return addr.replace(ip, &format!("{ip}.nip.io"));', 'log::warn!("no IPv6 route to {}", ip);')
+
 # 4. Anzeigename mit Umlaut; der technische Name (Ordner, Prozess) bleibt ASCII.
 ersetze(C, 'pub fn get_app_name() -> String {\n',
         f'pub fn get_display_name() -> String {{\n    "{ANZEIGE}".to_owned()\n}}\n\n'

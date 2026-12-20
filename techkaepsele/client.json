@@ -12,6 +12,7 @@
     "enable-audio": "N",
     "enable-camera": "N",
     "enable-tunnel": "N",
+    "enable-terminal": "N",
     "enable-record-session": "N",
     "enable-privacy-mode": "N",
     "enable-lan-discovery": "N",

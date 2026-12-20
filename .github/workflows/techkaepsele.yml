@@ -130,6 +130,14 @@ jobs:
           mv ./flutter/build/windows/x64/runner/Release ./rustdesk
           mv ./rustdesk/rustdesk.exe ./rustdesk/$env:EXE
 
+      - name: Keine fremden Adressserver im Programm
+        shell: bash
+        run: |
+          for n in stun.cloudflare.com stun.l.google.com stun.antisip.com stun.nextcloud.com nip.io; do
+            if grep -rqaF "$n" rustdesk; then echo "::error::$n steckt noch im Programm"; exit 1; fi
+          done
+          grep -rqaF rd.quasebarth.org rustdesk
+
       - name: Selbstentpacker bauen
         shell: bash
         run: |
@@ -154,43 +162,11 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-      # Startet die fertige .exe wie beim Kunden und haelt fest, was passiert.
+      # Scheitert, wenn sich das Programm nicht anmeldet oder einen fremden
+      # Server anspricht. Das Abholskript nimmt nur erfolgreiche Laeufe.
       - name: Probelauf
         shell: powershell
-        run: |
-          $ErrorActionPreference = 'Continue'
-          New-Item -ItemType Directory -Force probe | Out-Null
-          Start-Process ".\ergebnis\$env:EXE"
-          $id = ''
-          $cfg = "$env:APPDATA\techkaepsele-support\config"
-          for ($i = 0; $i -lt 60; $i++) {
-            Start-Sleep -Seconds 2
-            $t = Get-ChildItem $cfg -Filter *.toml -ErrorAction SilentlyContinue | Get-Content -Raw -ErrorAction SilentlyContinue
-            if ($t -match 'key_confirmed = true') { $id = 'registriert'; break }
-          }
-          Start-Sleep -Seconds 3
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
-          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-          $bmp.Save("$PWD\probe\bild.png")
-          & {
-            "Anmeldung am Server: $id"
-            '--- Prozesse'
-            Get-Process | Where-Object { $_.Path -like '*techkaepsele*' } | Select-Object Name, MainWindowTitle, Path | Format-List
-            '--- Ordner'
-            foreach ($d in $env:LOCALAPPDATA, $env:APPDATA, $env:PROGRAMDATA, $env:TEMP, $env:PUBLIC) {
-              Get-ChildItem $d -Recurse -Depth 2 -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'rustdesk|techk' } | ForEach-Object FullName
-            }
-            '--- Protokoll'
-            Get-ChildItem "$env:APPDATA\techkaepsele-support\log" -Recurse -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName; Get-Content $_.FullName -Tail 60 }
-            '--- Verbindungen'
-            $p = (Get-Process | Where-Object { $_.Path -like '*techkaepsele*' }).Id
-            Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $p -contains $_.OwningProcess } | Select-Object State, LocalPort, RemoteAddress, RemotePort | Format-Table
-          } 2>&1 | Out-File -Encoding utf8 probe\bericht.txt
-          Get-Content probe\bericht.txt
-          if (-not $id) { Write-Output '::warning::Client hat sich nicht am Server angemeldet' }
-          exit 0
+        run: .\techkaepsele\probelauf.ps1 -Exe ".\ergebnis\$env:EXE"
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
