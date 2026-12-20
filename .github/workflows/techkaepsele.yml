@@ -61,6 +61,15 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      # Die Flutter-Aktion entpackt mit unzip und meldet Erfolg, auch wenn es fehlt.
+      - name: unzip bereitstellen
+        shell: bash
+        run: |
+          if ! command -v unzip >/dev/null; then
+            choco install unzip --yes --no-progress
+            echo "C:/ProgramData/chocolatey/bin" >> "$GITHUB_PATH"
+          fi
+
       - uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
         with:
           channel: stable
