@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Passt den RustDesk-Quellcode fuer "techkaepsele Support" an.
+
+Laeuft im Build (.github/workflows/techkaepsele.yml) auf einem frischen
+Checkout. Die Upstream-Dateien im Repo bleiben unveraendert, damit sich der
+Fork konfliktfrei abgleichen laesst. Jede Stelle muss genau so oft vorkommen
+wie erwartet -- aendert Upstream etwas, bricht der Build hier ab, statt
+still einen Client mit falschem Server zu bauen.
+"""
+import json
+import shutil
+from pathlib import Path
+
+HIER = Path(__file__).resolve().parent
+WURZEL = HIER.parent
+CLIENT = json.loads((HIER / 'client.json').read_text(encoding='utf-8'))
+SERVER = CLIENT['override-settings']['custom-rendezvous-server']
+SCHLUESSEL = CLIENT['override-settings']['key']
+ANZEIGE = 'techkäpsele Support'
+EXE = f"{CLIENT['app-name']}.exe"
+
+
+def ersetze(datei: str, alt: str, neu: str, anzahl: int = 1) -> None:
+    p = WURZEL / datei
+    text = p.read_bytes().decode('utf-8').replace('\r\n', '\n')
+    gefunden = text.count(alt)
+    if gefunden != anzahl:
+        raise SystemExit(f'{datei}: {gefunden} statt {anzahl} Treffer fuer:\n{alt}')
+    p.write_bytes(text.replace(alt, neu).encode('utf-8'))
+    print(f'{datei}: {anzahl}x angepasst')
+
+
+# 1. Server und Schluessel, auch als Rueckfall: der Client soll nie einen
+#    fremden Server ansprechen.
+K = 'libs/hbb_common/src/config.rs'
+ersetze(K, '&["rs-ny.rustdesk.com"]', f'&["{SERVER}"]')
+ersetze(K, 'pub const RS_PUB_KEY: &str = "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=";',
+        f'pub const RS_PUB_KEY: &str = "{SCHLUESSEL}";')
+
+# 2. Einstellungen fest einbauen. Upstream liest sie aus custom.txt und
+#    verlangt dort die Signatur von RustDesk; hier kommen sie aus client.json
+#    und custom.txt wird ignoriert.
+C = 'src/common.rs'
+ersetze(C, 'pub fn load_custom_client() {\n',
+        'pub fn load_custom_client() {\n'
+        '    apply_custom_client(include_bytes!("../techkaepsele/client.json"));\n'
+        '}\n\n'
+        '#[allow(dead_code)]\n'
+        'fn load_custom_client_upstream() {\n')
+ersetze(C, '    let Ok(mut data) =\n        serde_json::from_slice::<std::collections::HashMap<String, serde_json::Value>>(&data)\n',
+        '    apply_custom_client(&data);\n}\n\n'
+        'fn apply_custom_client(data: &[u8]) {\n'
+        '    let Ok(mut data) =\n        serde_json::from_slice::<std::collections::HashMap<String, serde_json::Value>>(data)\n')
+
+# 3. Es gibt keinen Pro-Server: keine Anfragen an <server>:21114.
+ersetze(C, 'fn get_api_server_(api: String, custom: String) -> String {\n',
+        '#[allow(unreachable_code, unused_variables)]\n'
+        'fn get_api_server_(api: String, custom: String) -> String {\n'
+        '    return String::new();\n')
+
+# 4. Anzeigename mit Umlaut; der technische Name (Ordner, Prozess) bleibt ASCII.
+ersetze(C, 'pub fn get_app_name() -> String {\n',
+        f'pub fn get_display_name() -> String {{\n    "{ANZEIGE}".to_owned()\n}}\n\n'
+        '#[inline]\npub fn get_app_name() -> String {\n')
+ersetze('src/lang.rs', '                let app_name = crate::get_app_name();\n',
+        '                let app_name = crate::get_display_name();\n')
+ersetze('src/flutter_ffi.rs', '    SyncReturn(get_app_name())\n',
+        '    SyncReturn(crate::get_display_name())\n')
+# Fenstertitel und die Suche nach dem schon offenen Fenster muessen gleich sein.
+ersetze('src/flutter.rs', 'wide_string(&crate::get_app_name())', 'wide_string(&crate::get_display_name())')
+
+# 5. Startseite: nur ID und Status. Kein Passwortfeld (der Kunde bestaetigt
+#    jede Verbindung selbst), kein Menue zu den gesperrten Einstellungen.
+H = 'flutter/lib/desktop/pages/desktop_home_page.dart'
+ersetze(H, '      if (!isOutgoingOnly) buildPasswordBoard(context),\n', '')
+ersetze(H, '                        buildPopupMenu(context)\n',
+        '                        if (!bind.isDisableSettings()) buildPopupMenu(context)\n')
+ersetze('src/lang/de.rs', '"Mit dieser ID und diesem Passwort kann auf Ihren Desktop zugegriffen werden."',
+        '"Tragen Sie diese ID auf der Support-Seite ein. Sie bestätigen die Verbindung anschließend selbst."')
+ersetze('src/lang/en.rs', '"Your desktop can be accessed with this ID and password."',
+        '"Enter this ID on the support page. You will then confirm the connection yourself."')
+ersetze('src/lang/de.rs', '"Verbinden mit dem RustDesk-Netzwerk …"', '"Verbindung wird hergestellt …"')
+
+# 6. Der Selbstentpacker kopiert sonst eine Windows-Systemdatei (RuntimeBroker)
+#    fuer den Privatmodus. Der ist aus, und Virenscanner stoeren sich daran.
+P = 'libs/portable/src/main.rs'
+ersetze(P, '    win::copy_runtime_broker(&dir);\n', '    let _ = win::copy_runtime_broker as fn(&Path);\n')
+
+# 7. Datei-Eigenschaften (erscheinen in UAC-Abfrage und Task-Manager). Der
+#    Urheberhinweis von RustDesk bleibt stehen.
+R = 'flutter/windows/runner/Runner.rc'
+ersetze(R, '"FileDescription", "RustDesk Remote Desktop"', f'"FileDescription", "{ANZEIGE}"')
+ersetze(R, '"ProductName", "RustDesk"', f'"ProductName", "{ANZEIGE} (basiert auf RustDesk)"')
+ersetze(R, '"OriginalFilename", "rustdesk.exe"', f'"OriginalFilename", "{EXE}"')
+T = 'libs/portable/Cargo.toml'
+ersetze(T, 'FileDescription = "RustDesk Remote Desktop"', f'FileDescription = "{ANZEIGE}"')
+ersetze(T, 'ProductName = "RustDesk"', f'ProductName = "{ANZEIGE} (basiert auf RustDesk)"')
+ersetze(T, 'OriginalFilename = "rustdesk.exe"', f'OriginalFilename = "{EXE}"')
+
+# 8. Symbole
+B = HIER / 'bilder'
+for ziel in ('res/icon.ico', 'res/tray-icon.ico', 'flutter/windows/runner/resources/app_icon.ico'):
+    shutil.copyfile(B / 'icon.ico', WURZEL / ziel)
+for name in ('icon.png', 'logo.png'):
+    shutil.copyfile(B / name, WURZEL / 'flutter/assets' / name)
+print('Symbole ersetzt')

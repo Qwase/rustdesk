@@ -1,0 +1,192 @@
+# Baut den portablen Windows-Client "techkaepsele Support" (nur x64).
+# Abgeleitet aus flutter-build.yml; Anpassungen macht techkaepsele/anpassen.py.
+# Das Ergebnis wird mit techkaepsele/build.crt verschluesselt abgelegt: Artefakte
+# eines oeffentlichen Repos kann jeder GitHub-Nutzer laden, die .exe soll es aber
+# nur ueber einen gueltigen Support-Link geben.
+name: techkaepsele Support
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: techkaepsele
+  cancel-in-progress: true
+
+env:
+  RUST_VERSION: "1.75"
+  LLVM_VERSION: "15.0.6"
+  FLUTTER_VERSION: "3.24.5"
+  EXE: techkaepsele-support.exe
+
+jobs:
+  bridge:
+    uses: ./.github/workflows/bridge.yml
+    with:
+      use-cache: true
+
+  windows:
+    needs: bridge
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Versionen mit Upstream abgleichen
+        shell: bash
+        run: |
+          U=.github/workflows/flutter-build.yml
+          wert() { sed -n "s/^  $1: \"\([^\"]*\)\".*/\1/p" $U | head -1; }
+          [ "$(wert SCITER_RUST_VERSION)" = "$RUST_VERSION" ] || { echo "::error::Rust-Version hat sich geaendert"; exit 1; }
+          [ "$(wert LLVM_VERSION)" = "$LLVM_VERSION" ] || { echo "::error::LLVM-Version hat sich geaendert"; exit 1; }
+          [ "$(wert FLUTTER_VERSION)" = "$FLUTTER_VERSION" ] || { echo "::error::Flutter-Version hat sich geaendert"; exit 1; }
+          echo "VCPKG_COMMIT_ID=$(wert VCPKG_COMMIT_ID)" >> "$GITHUB_ENV"
+          echo "CLIENT_VERSION=$(wert VERSION)-${{ github.run_number }}" >> "$GITHUB_ENV"
+
+      - name: Anpassen
+        shell: bash
+        run: PYTHONUTF8=1 python3 techkaepsele/anpassen.py
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: bridge-artifact
+          path: ./
+
+      - uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
+        with:
+          version: ${{ env.LLVM_VERSION }}
+
+      - uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          architecture: x64
+
+      - name: Flutter-Engine von RustDesk
+        run: |
+          flutter precache --windows
+          Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
+          if ((Get-FileHash windows-x64-release.zip -Algorithm SHA256).Hash -ne 'ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e') { throw 'windows-x64-release.zip: SHA-256 mismatch' }
+          Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
+          mv -Force windows-x64-release/* C:/hostedtoolcache/windows/flutter/stable-${{ env.FLUTTER_VERSION }}-x64/bin/cache/artifacts/engine/windows-x64-release/
+
+      - name: Flutter patchen
+        shell: bash
+        run: |
+          P="$PWD/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff"
+          cd "$(dirname "$(dirname "$(which flutter)")")" && git apply "$P"
+
+      - working-directory: flutter
+        run: flutter pub get --enforce-lockfile
+
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: x86_64-pc-windows-msvc
+          components: rustfmt
+
+      - uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
+        with:
+          vcpkgDirectory: C:\vcpkg
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+          doNotCache: false
+
+      - id: vcpkg-cache
+        uses: ./.github/actions/vcpkg-cache-restore
+        with:
+          name: x86_64-pc-windows-msvc
+
+      - name: vcpkg-Abhaengigkeiten
+        shell: bash
+        env:
+          VCPKG_BINARY_SOURCES: ${{ steps.vcpkg-cache.outputs.binary-sources }}
+          VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
+        run: $VCPKG_ROOT/vcpkg install --triplet x64-windows-static --x-install-root="$VCPKG_ROOT/installed"
+
+      - uses: ./.github/actions/vcpkg-cache-save
+        with:
+          name: x86_64-pc-windows-msvc
+
+      # Ohne Druckertreiber, virtuellen Bildschirm und Fenster-Injektion: braucht
+      # der portable Support-Client nicht.
+      - name: Client bauen
+        run: |
+          python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          mv ./flutter/build/windows/x64/runner/Release ./rustdesk
+          mv ./rustdesk/rustdesk.exe ./rustdesk/$env:EXE
+
+      - name: Selbstentpacker bauen
+        shell: bash
+        run: |
+          sed -i '/dpiAware/d' res/manifest.xml
+          pushd libs/portable
+          pip3 install -r requirements.txt
+          python3 ./generate.py -f ../../rustdesk/ -o . -e "../../rustdesk/$EXE"
+          popd
+          mkdir -p ergebnis
+          mv target/release/rustdesk-portable-packer.exe "ergebnis/$EXE"
+          cd ergebnis
+          SHA=$(sha256sum "$EXE" | cut -d' ' -f1)
+          printf '{"version":"%s","sha256":"%s","commit":"%s"}\n' "$CLIENT_VERSION" "$SHA" "$GITHUB_SHA" > client.json
+          cat client.json; ls -l
+          tar -cf client.tar "$EXE" client.json
+          openssl cms -encrypt -binary -stream -aes256 -in client.tar -outform DER -out client.tar.cms ../techkaepsele/build.crt
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: techkaepsele-support
+          path: ergebnis/client.tar.cms
+          retention-days: 30
+          if-no-files-found: error
+
+      # Startet die fertige .exe wie beim Kunden und haelt fest, was passiert.
+      - name: Probelauf
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force probe | Out-Null
+          Start-Process ".\ergebnis\$env:EXE"
+          $id = ''
+          $cfg = "$env:APPDATA\techkaepsele-support\config"
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep -Seconds 2
+            $t = Get-ChildItem $cfg -Filter *.toml -ErrorAction SilentlyContinue | Get-Content -Raw -ErrorAction SilentlyContinue
+            if ($t -match 'key_confirmed = true') { $id = 'registriert'; break }
+          }
+          Start-Sleep -Seconds 3
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD\probe\bild.png")
+          & {
+            "Anmeldung am Server: $id"
+            '--- Prozesse'
+            Get-Process | Where-Object { $_.Path -like '*techkaepsele*' } | Select-Object Name, MainWindowTitle, Path | Format-List
+            '--- Ordner'
+            foreach ($d in $env:LOCALAPPDATA, $env:APPDATA, $env:PROGRAMDATA, $env:TEMP, $env:PUBLIC) {
+              Get-ChildItem $d -Recurse -Depth 2 -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'rustdesk|techk' } | ForEach-Object FullName
+            }
+            '--- Protokoll'
+            Get-ChildItem "$env:APPDATA\techkaepsele-support\log" -Recurse -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName; Get-Content $_.FullName -Tail 60 }
+            '--- Verbindungen'
+            $p = (Get-Process | Where-Object { $_.Path -like '*techkaepsele*' }).Id
+            Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $p -contains $_.OwningProcess } | Select-Object State, LocalPort, RemoteAddress, RemotePort | Format-Table
+          } 2>&1 | Out-File -Encoding utf8 probe\bericht.txt
+          Get-Content probe\bericht.txt
+          if (-not $id) { Write-Output '::warning::Client hat sich nicht am Server angemeldet' }
+          exit 0
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: probelauf
+          path: probe
+          retention-days: 7
+          if-no-files-found: ignore

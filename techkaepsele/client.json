@@ -1,0 +1,24 @@
+{
+  "app-name": "techkaepsele-support",
+  "conn-type": "incoming",
+  "disable-installation": "Y",
+  "disable-settings": "Y",
+  "disable-account": "Y",
+  "disable-ab": "Y",
+  "override-settings": {
+    "custom-rendezvous-server": "rd.quasebarth.org",
+    "key": "zDkAmByDsxHfF4ml6SVFrfGGYvoH11aPk3D4DOUla5E=",
+    "approve-mode": "click",
+    "enable-audio": "N",
+    "enable-camera": "N",
+    "enable-tunnel": "N",
+    "enable-record-session": "N",
+    "enable-privacy-mode": "N",
+    "enable-lan-discovery": "N",
+    "allow-remote-config-modification": "N",
+    "allow-auto-update": "N",
+    "enable-check-update": "N",
+    "hide-help-cards": "Y",
+    "hide-tray": "Y"
+  }
+}
