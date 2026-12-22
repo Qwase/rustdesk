@@ -3,6 +3,10 @@
 # Das Ergebnis wird mit techkaepsele/build.crt verschluesselt abgelegt: Artefakte
 # eines oeffentlichen Repos kann jeder GitHub-Nutzer laden, die .exe soll es aber
 # nur ueber einen gueltigen Support-Link geben.
+#
+# Erste Stufe: Das Ergebnis ist lauffaehig, aber unsigniert. Die inneren Dateien
+# gehen dazu als "techkaepsele-innen" (verschluesselt mit TECHKAEPSELE_INNEN_KEY)
+# an die zweite Stufe, techkaepsele-packen.yml.
 name: techkaepsele Support
 
 on:
@@ -39,7 +43,10 @@ jobs:
 
       - name: Versionen mit Upstream abgleichen
         shell: bash
+        env:
+          INNEN_KEY: ${{ secrets.TECHKAEPSELE_INNEN_KEY }}
         run: |
+          [ -n "$INNEN_KEY" ] || { echo "::error::Secret TECHKAEPSELE_INNEN_KEY fehlt"; exit 1; }
           U=.github/workflows/flutter-build.yml
           wert() { sed -n "s/^  $1: \"\([^\"]*\)\".*/\1/p" $U | head -1; }
           [ "$(wert SCITER_RUST_VERSION)" = "$RUST_VERSION" ] || { echo "::error::Rust-Version hat sich geaendert"; exit 1; }
@@ -137,6 +144,24 @@ jobs:
             if grep -rqaF "$n" rustdesk; then echo "::error::$n steckt noch im Programm"; exit 1; fi
           done
           grep -rqaF rd.quasebarth.org rustdesk
+
+      - name: Innere Dateien fuer die zweite Stufe
+        shell: bash
+        env:
+          INNEN_KEY: ${{ secrets.TECHKAEPSELE_INNEN_KEY }}
+        run: |
+          mkdir -p innen
+          printf '%s\n' "$CLIENT_VERSION" > version.txt
+          tar -cf innen.tar version.txt rustdesk
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:INNEN_KEY -in innen.tar -out innen/innen.tar.enc
+          rm innen.tar
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: techkaepsele-innen
+          path: innen/innen.tar.enc
+          retention-days: 30
+          if-no-files-found: error
 
       - name: Selbstentpacker bauen
         shell: bash

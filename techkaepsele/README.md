@@ -14,3 +14,7 @@ Die Upstream-Dateien in diesem Fork sind unverändert. Alle Anpassungen macht
 2. Actions, "techkaepsele Support", "Run workflow". Hat Upstream eine
    angepasste Stelle geändert, bricht der Schritt "Anpassen" mit Dateinamen ab.
 3. Das Ergebnis ist verschlüsselt und wird auf dem Server abgeholt.
+4. Zum Signieren gibt der Lauf die inneren Dateien verschlüsselt weiter. Ihre
+   Signaturen (`signaturen/`, abgenommen mit `signaturen.py`) kommen ins Repo,
+   "techkaepsele Support packen" baut daraus das Programm. Dieses wird zuletzt
+   selbst signiert.
