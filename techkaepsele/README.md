@@ -4,6 +4,8 @@ Portabler Windows-Client für spontane Fernwartung, auf Basis von
 [RustDesk](https://github.com/rustdesk/rustdesk) (AGPL-3.0). Er verbindet sich nur mit
 `rd.quasebarth.org`, nimmt nur eingehende Verbindungen an, und jede Verbindung muss
 am Gerät bestätigt werden. Installation und Einstellungen sind abgeschaltet.
+Nach dem Beenden löscht das Programm seine Daten selbst (`aufraeumen.rs`), der
+Build prüft das (`aufraeumprobe.ps1`).
 
 Die Upstream-Dateien in diesem Fork sind unverändert. Alle Anpassungen macht
 `anpassen.py` beim Bauen, die Einstellungen stehen in `client.json`.

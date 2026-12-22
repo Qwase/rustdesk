@@ -137,6 +137,14 @@ ersetze(P, '        execute(exe, args, ui);\n',
 ersetze('libs/portable/Cargo.toml', 'features = ["winbase", "libloaderapi"]',
         'features = ["winbase", "libloaderapi", "handleapi", "processthreadsapi", "synchapi", "tlhelp32", "winnt"]')
 
+# 6c. Prozesse mit erhoehten Rechten schreiben kein Protokoll. Der Dienst laeuft
+#     als SYSTEM und legte es unter C:\Windows\ServiceProfiles ab, wo das
+#     Aufraeumen ohne Administratorrechte nicht hinkommt.
+ersetze('src/core_main.rs', '    hbb_common::init_log(false, &log_name);\n',
+        '    if !_is_elevate && !_is_run_as_system && log_name != "portable-service" {\n'
+        '        hbb_common::init_log(false, &log_name);\n'
+        '    }\n')
+
 # 7. Datei-Eigenschaften (erscheinen in UAC-Abfrage und Task-Manager). Der
 #    Urheberhinweis von RustDesk bleibt stehen.
 R = 'flutter/windows/runner/Runner.rc'

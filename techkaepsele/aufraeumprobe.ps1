@@ -32,7 +32,7 @@ function Sauber([string]$Fall) {
 
 & {
   '--- Prozesse vor dem Schliessen'
-  Get-CimInstance Win32_Process -Filter "Name='$Name.exe'" | ForEach-Object { "$($_.ProcessId) $((Invoke-CimMethod $_ GetOwner).User) $($_.CommandLine)" }
+  Get-CimInstance Win32_Process -Filter "Name='$Name.exe'" | ForEach-Object { "$($_.ProcessId) $((Invoke-CimMethod -InputObject $_ -MethodName GetOwner).User) $($_.CommandLine)" }
 
   '--- 1. Fenster mit X schliessen'
   Schliessen
@@ -63,7 +63,10 @@ function Sauber([string]$Fall) {
   if (Warte { (Innen).Count -gt 0 } 20) {
     Start-Sleep 12
     Get-CimInstance Win32_Process -Filter "Name='$Name.exe'" | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }
-    Schliessen; Start-Sleep 8; Abschiessen
+    Schliessen
+    $weg = Warte { -not (Innen) } 25
+    "Programm beendet: $weg"
+    if (-not $weg) { $script:fehler += 'Ohne Administratorrechte: Das X beendet das Programm nicht'; Abschiessen }
     Sauber 'Ohne Administratorrechte'
   } else { 'Start ohne Administratorrechte hier nicht moeglich, nicht geprueft' }
 

@@ -175,7 +175,7 @@ jobs:
           mv target/release/rustdesk-portable-packer.exe "ergebnis/$EXE"
           cd ergebnis
           SHA=$(sha256sum "$EXE" | cut -d' ' -f1)
-          printf '{"version":"%s","sha256":"%s","commit":"%s"}\n' "$CLIENT_VERSION" "$SHA" "$GITHUB_SHA" > client.json
+          printf '{"version":"%s","sha256":"%s","commit":"%s","raeumt_auf":true}\n' "$CLIENT_VERSION" "$SHA" "$GITHUB_SHA" > client.json
           cat client.json; ls -l
           tar -cf client.tar "$EXE" client.json
           openssl cms -encrypt -binary -stream -aes256 -in client.tar -outform DER -out client.tar.cms ../techkaepsele/build.crt
