@@ -117,6 +117,26 @@ ersetze('src/lang/de.rs', '"Verbinden mit dem RustDesk-Netzwerk …"', '"Verbind
 P = 'libs/portable/src/main.rs'
 ersetze(P, '    win::copy_runtime_broker(&dir);\n', '    let _ = win::copy_runtime_broker as fn(&Path);\n')
 
+# 6b. Nach dem Beenden raeumt der Selbstentpacker auf (aufraeumen.rs): Er startet
+#     sich dafuer nach der Anwendung noch einmal ohne Fenster.
+shutil.copyfile(HIER / 'aufraeumen.rs', WURZEL / 'libs/portable/src/aufraeumen.rs')
+ersetze(P, '#[cfg(windows)]\nmod ui;\n', '#[cfg(windows)]\nmod aufraeumen;\n#[cfg(windows)]\nmod ui;\n')
+ersetze(P, '    let click_setup = args.is_empty() && arg_exe',
+        '    #[cfg(windows)]\n'
+        '    if args == [aufraeumen::ARGUMENT] {\n'
+        '        aufraeumen::nach_ende();\n'
+        '        return Ok(());\n'
+        '    }\n'
+        '    #[cfg(windows)]\n'
+        '    let _sperre = aufraeumen::sperren();\n'
+        '    let click_setup = args.is_empty() && arg_exe')
+ersetze(P, '        execute(exe, args, ui);\n',
+        '        execute(exe, args, ui);\n'
+        '        #[cfg(windows)]\n'
+        '        aufraeumen::starten();\n')
+ersetze('libs/portable/Cargo.toml', 'features = ["winbase", "libloaderapi"]',
+        'features = ["winbase", "libloaderapi", "handleapi", "processthreadsapi", "synchapi", "tlhelp32", "winnt"]')
+
 # 7. Datei-Eigenschaften (erscheinen in UAC-Abfrage und Task-Manager). Der
 #    Urheberhinweis von RustDesk bleibt stehen.
 R = 'flutter/windows/runner/Runner.rc'
