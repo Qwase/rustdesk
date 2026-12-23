@@ -4,7 +4,9 @@
 //! `--aufraeumen`. Dieser zweite Prozess hat kein Fenster, wartet, bis alle
 //! Prozesse aus dem Programmordner beendet sind, und loescht dann genau zwei
 //! Ordner: %LOCALAPPDATA%\<name> (entpacktes Programm) und %APPDATA%\<name>
-//! (Einstellungen, Protokoll). Die heruntergeladene .exe bleibt liegen.
+//! (Einstellungen, Protokoll). Hat eine Sitzung stattgefunden (Marke aus
+//! melden.rs), loescht er auch die heruntergeladene .exe; sonst bleibt sie
+//! liegen, damit ein versehentlich geschlossenes Programm wieder startet.
 //!
 //! Eine Sperre verhindert, dass geloescht wird, waehrend ein neuer Start gerade
 //! entpackt; nach dem Warten auf die Sperre wird noch einmal geprueft.
@@ -35,6 +37,8 @@ use winapi::{
 pub const ARGUMENT: &str = "--aufraeumen";
 /// Fester Name, nicht aus Argumenten oder dem Dateinamen: Er bestimmt, was geloescht wird.
 const NAME: &str = "techkaepsele-support";
+/// Wie in melden.rs
+const MARKE: &str = "sitzung.txt";
 
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
@@ -165,6 +169,7 @@ pub fn nach_ende() {
         if laeuft(&programm) {
             continue;
         }
+        let sitzung_gelaufen = programm.join(MARKE).exists();
         // Windows und Virenscanner geben Dateien manchmal verzoegert frei.
         for _ in 0..40 {
             for o in &ordner {
@@ -175,8 +180,42 @@ pub fn nach_ende() {
             }
             sleep(Duration::from_millis(500));
         }
+        if sitzung_gelaufen {
+            exe_loeschen();
+        }
         return;
     }
+}
+
+/// Nur die eigene Datei mit dem erwarteten Namen, auch mit Code oder " (1)".
+fn loeschbar(exe: &Path) -> bool {
+    let name = exe
+        .file_name()
+        .map(|n| n.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    name.starts_with(NAME) && name.ends_with(".exe")
+}
+
+/// Ein laufendes Programm kann sich nicht selbst loeschen; das uebernimmt die
+/// Eingabeaufforderung, sobald dieser Prozess beendet ist. Der Pfad steht in
+/// einer Umgebungsvariablen, damit Sonderzeichen darin nichts bewirken.
+fn exe_loeschen() {
+    let (Ok(exe), Some(windows)) = (std::env::current_exe(), std::env::var_os("SystemRoot")) else {
+        return;
+    };
+    if !loeschbar(&exe) {
+        return;
+    }
+    let system = Path::new(&windows).join("System32");
+    let _ = Command::new(system.join("cmd.exe"))
+        .raw_arg("/d /q /c for /l %i in (1,1,30) do if exist \"%TK_DATEI%\" (ping -n 2 127.0.0.1 >nul & del /f /q \"%TK_DATEI%\")")
+        .env("TK_DATEI", &exe)
+        .current_dir(&system)
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
 }
 
 #[cfg(test)]
@@ -184,11 +223,26 @@ mod tests {
     use super::*;
 
     #[test]
+    fn nur_die_eigene_datei() {
+        let l = |s: &str| loeschbar(Path::new(s));
+        assert!(l(
+            "C:\\Users\\a\\Downloads\\techkaepsele-support-K7M2QX9RTB (1).exe"
+        ));
+        assert!(l("C:\\Users\\a\\Downloads\\Techkaepsele-Support.exe"));
+        assert!(!l("C:\\Users\\a\\Downloads\\anderes.exe"));
+        assert!(!l("C:\\Users\\a\\Downloads\\techkaepsele-support.txt"));
+    }
+
+    #[test]
     fn nur_der_eigene_ordner() {
         let o = Path::new("C:\\Users\\a\\AppData\\Local\\techkaepsele-support");
         let p = |s: &str| liegt_in(Path::new(s), o);
-        assert!(p("c:\\users\\A\\appdata\\local\\Techkaepsele-Support\\techkaepsele-support.exe"));
+        assert!(p(
+            "c:\\users\\A\\appdata\\local\\Techkaepsele-Support\\techkaepsele-support.exe"
+        ));
         assert!(!p("C:\\Users\\a\\Downloads\\techkaepsele-support.exe"));
-        assert!(!p("C:\\Users\\a\\AppData\\Local\\techkaepsele-support-alt\\x.exe"));
+        assert!(!p(
+            "C:\\Users\\a\\AppData\\Local\\techkaepsele-support-alt\\x.exe"
+        ));
     }
 }

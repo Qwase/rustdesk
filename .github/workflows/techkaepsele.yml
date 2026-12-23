@@ -144,6 +144,7 @@ jobs:
             if grep -rqaF "$n" rustdesk; then echo "::error::$n steckt noch im Programm"; exit 1; fi
           done
           grep -rqaF rd.quasebarth.org rustdesk
+          grep -rqaF https://support.quasebarth.org/m rustdesk
 
       - name: Innere Dateien fuer die zweite Stufe
         shell: bash
@@ -175,7 +176,7 @@ jobs:
           mv target/release/rustdesk-portable-packer.exe "ergebnis/$EXE"
           cd ergebnis
           SHA=$(sha256sum "$EXE" | cut -d' ' -f1)
-          printf '{"version":"%s","sha256":"%s","commit":"%s","raeumt_auf":true}\n' "$CLIENT_VERSION" "$SHA" "$GITHUB_SHA" > client.json
+          printf '{"version":"%s","sha256":"%s","commit":"%s","raeumt_auf":true,"meldet_sich":true}\n' "$CLIENT_VERSION" "$SHA" "$GITHUB_SHA" > client.json
           cat client.json; ls -l
           tar -cf client.tar "$EXE" client.json
           openssl cms -encrypt -binary -stream -aes256 -in client.tar -outform DER -out client.tar.cms ../techkaepsele/build.crt

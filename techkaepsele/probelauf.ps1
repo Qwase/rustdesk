@@ -1,12 +1,19 @@
 # Startet die fertige .exe wie beim Kunden und zeichnet jede ausgehende
 # Verbindung und jeden aufgeloesten Namen auf (Windows-Ueberwachung 5156,
 # DNS-Client-Protokoll). Ein fremdes Ziel laesst den Build scheitern: Der
-# Datenschutzhinweis sagt zu, dass nur rd.quasebarth.org angesprochen wird.
+# Datenschutzhinweis sagt zu, dass nur rd.quasebarth.org und zum Melden der ID
+# support.quasebarth.org angesprochen werden. Die Probe laeuft mit einem Code im
+# Dateinamen; die Support-Seite kennt ihn nicht (oder sperrt das Land des
+# Build-Rechners), eine Antwort 4xx ist deshalb richtig.
 param([string]$Exe, [string]$Name = 'techkaepsele-support', [string[]]$Argumente = @(), [int]$Sekunden = 90)
 $ErrorActionPreference = 'Continue'
 $server = 'rd.quasebarth.org'
+$seite = 'support.quasebarth.org'
+$mitCode = Join-Path (Split-Path (Resolve-Path $Exe).Path) "$Name-TESTTEST22.exe"
+Copy-Item $Exe $mitCode
+$Exe = $mitCode
 New-Item -ItemType Directory -Force probe | Out-Null
-$erlaubt = @([System.Net.Dns]::GetHostAddresses($server) | ForEach-Object { $_.ToString() })
+$erlaubt = @($server, $seite | ForEach-Object { [System.Net.Dns]::GetHostAddresses($_) } | ForEach-Object { $_.ToString() })
 
 wevtutil sl Security /ms:209715200
 wevtutil sl Microsoft-Windows-DNS-Client/Operational /e:true /q:true
@@ -44,12 +51,17 @@ $namen = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-DNS-Clien
 
 $lokal = '^(127\.|::1$|0\.0\.0\.0$|::$)'
 $fremdZiel = @($ziele | Where-Object { $z = ($_.Name -split ' ')[0]; $z -notmatch $lokal -and $erlaubt -notcontains $z })
-$eigene = @($server, $env:COMPUTERNAME.ToLower(), 'localhost')
+$eigene = @($server, $seite, $env:COMPUTERNAME.ToLower(), 'localhost')
 $fremdName = @($namen | Where-Object { $eigene -notcontains $_.Name })
+
+$meldung = @(Get-ChildItem "$env:APPDATA\$Name\log" -Recurse -Filter *.log -ErrorAction SilentlyContinue |
+  Select-String 'Support-Seite' | ForEach-Object Line)
 
 & {
   "Anmeldung am Server: $angemeldet"
-  "Erlaubt: $server ($($erlaubt -join ', '))"
+  '--- Meldung an die Support-Seite'
+  $meldung
+  "Erlaubt: $server, $seite ($($erlaubt -join ', '))"
   '--- Ausgehende Verbindungen (Ziel Port Protokoll, 6 = TCP, 17 = UDP)'
   $ziele | ForEach-Object { "$($_.Count)x $($_.Name)" }
   '--- Aufgeloeste Namen'
@@ -69,6 +81,7 @@ Get-Content probe\bericht.txt
 
 $fehler = @()
 if (-not $angemeldet) { $fehler += 'Client hat sich nicht am Server angemeldet' }
+if (-not ($meldung -match 'Antwort 4\d\d')) { $fehler += 'Die ID wurde nicht an die Support-Seite gemeldet' }
 if (-not $ziele) { $fehler += 'keine Verbindung aufgezeichnet, die Pruefung ist wertlos' }
 if ($fremdZiel.Count -or $fremdName.Count) { $fehler += "fremde Server: $(($fremdZiel + $fremdName | ForEach-Object Name) -join '; ')" }
 $fehler | ForEach-Object { Write-Output "::error::$_" }

@@ -62,8 +62,8 @@ ersetze(C, 'fn get_api_server_(api: String, custom: String) -> String {\n',
 #     und beim Verbindungsaufbau vier oeffentliche STUN-Server (Cloudflare,
 #     Google, Antisip, Nextcloud) nach der eigenen Adresse und loest in reinen
 #     IPv6-Netzen Adressen ueber nip.io auf. Der Datenschutzhinweis im Cockpit
-#     sagt zu, dass das Programm nur rd.quasebarth.org fragt; der Probelauf im
-#     Build prueft es. Direkte Verbindungen bleiben moeglich.
+#     sagt zu, dass das Programm nur rd.quasebarth.org und (zum Melden der ID)
+#     support.quasebarth.org anspricht; der Probelauf im Build prueft es. Direkte Verbindungen bleiben moeglich.
 W = 'libs/hbb_common/src/webrtc.rs'
 ersetze(W, '''static DEFAULT_ICE_SERVERS: [&str; 4] = [
     "stun:stun.cloudflare.com:3478",
@@ -107,10 +107,21 @@ ersetze(H, '      if (!isOutgoingOnly) buildPasswordBoard(context),\n', '')
 ersetze(H, '                        buildPopupMenu(context)\n',
         '                        if (!bind.isDisableSettings()) buildPopupMenu(context)\n')
 ersetze('src/lang/de.rs', '"Mit dieser ID und diesem Passwort kann auf Ihren Desktop zugegriffen werden."',
-        '"Tragen Sie diese ID auf der Support-Seite ein. Sie bestätigen die Verbindung anschließend selbst."')
+        '"Bitte geöffnet lassen. Sie bestätigen die Verbindung gleich selbst. Die ID brauchen Sie nur, wenn die Support-Seite danach fragt."')
 ersetze('src/lang/en.rs', '"Your desktop can be accessed with this ID and password."',
-        '"Enter this ID on the support page. You will then confirm the connection yourself."')
+        '"Please keep this open. You will confirm the connection yourself. You only need the ID if the support page asks for it."')
 ersetze('src/lang/de.rs', '"Verbinden mit dem RustDesk-Netzwerk …"', '"Verbindung wird hergestellt …"')
+
+# 5b. Das Programm meldet seine ID selbst an die Support-Seite, wenn im
+#     Dateinamen ein Code steht (melden.rs), und merkt sich, ob es eine
+#     Sitzung gab.
+shutil.copyfile(HIER / 'melden.rs', WURZEL / 'src/melden.rs')
+ersetze('src/lib.rs', 'mod custom_server;\n', 'mod custom_server;\nmod melden;\n')
+ersetze('src/rendezvous_mediator.rs', '                        Config::set_host_key_confirmed(&self.host_prefix, true);\n',
+        '                        Config::set_host_key_confirmed(&self.host_prefix, true);\n'
+        '                        crate::melden::angemeldet();\n')
+ersetze('src/server/connection.rs', '        self.authorized = true;\n',
+        '        self.authorized = true;\n        crate::melden::sitzung_begonnen();\n')
 
 # 6. Der Selbstentpacker kopiert sonst eine Windows-Systemdatei (RuntimeBroker)
 #    fuer den Privatmodus. Der ist aus, und Virenscanner stoeren sich daran.

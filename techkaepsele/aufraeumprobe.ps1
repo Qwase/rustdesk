@@ -9,9 +9,11 @@ $daten = "$env:APPDATA\$Name"
 $system = @("$env:WINDIR\ServiceProfiles\LocalService\AppData", "$env:WINDIR\System32\config\systemprofile\AppData") |
   ForEach-Object { "$_\Roaming\$Name"; "$_\Local\$Name" }
 $fehler = @()
+# Der Probelauf hat eine Kopie mit Code im Namen gestartet
+$mitCode = Join-Path (Split-Path (Resolve-Path $Exe).Path) "$Name-TESTTEST22.exe"
 
 function Innen { @(Get-CimInstance Win32_Process -Filter "Name='$Name.exe'" | Where-Object { $_.ExecutablePath -like "$programm\*" }) }
-function Helfer { @(Get-CimInstance Win32_Process -Filter "Name='$Name.exe'" | Where-Object { $_.CommandLine -match '--aufraeumen' }) }
+function Helfer { @(Get-CimInstance Win32_Process -Filter "Name LIKE '$Name%'" | Where-Object { $_.CommandLine -match '--aufraeumen' }) }
 function Warte([scriptblock]$Bedingung, [int]$Sekunden) {
   $bis = (Get-Date).AddSeconds($Sekunden)
   while ((Get-Date) -lt $bis) { if (& $Bedingung) { return $true }; Start-Sleep -Milliseconds 500 }
@@ -40,7 +42,7 @@ function Sauber([string]$Fall) {
   "Programm beendet: $weg"
   if (-not $weg) { $script:fehler += 'Das X beendet das Programm nicht'; Abschiessen }
   Sauber 'Fenster geschlossen'
-  if (-not (Test-Path $Exe)) { $script:fehler += 'Die heruntergeladene Datei ist weg' }
+  if (-not (Test-Path $mitCode)) { $script:fehler += 'Die heruntergeladene Datei ist weg' }
 
   '--- 2. Zweimal gestartet, dann abgestuerzt'
   Start-Process $Exe; Start-Sleep 2; Start-Process $Exe; Start-Sleep 15
@@ -69,6 +71,23 @@ function Sauber([string]$Fall) {
     if (-not $weg) { $script:fehler += 'Ohne Administratorrechte: Das X beendet das Programm nicht'; Abschiessen }
     Sauber 'Ohne Administratorrechte'
   } else { 'Start ohne Administratorrechte hier nicht moeglich, nicht geprueft' }
+
+  '--- 5. Nach einer Sitzung geht auch die .exe'
+  # Sonderzeichen im Pfad wie bei einem Benutzer "A & B %x%"
+  $ordner = Join-Path $env:TEMP 'A & B %x% (1)'
+  New-Item -ItemType Directory -Force $ordner | Out-Null
+  $datei = Join-Path $ordner "$Name-TESTTEST22 (1).exe"
+  Copy-Item $Exe $datei
+  Set-Content (Join-Path $ordner 'bleibt.txt') 'x'
+  Start-Process $datei; Start-Sleep 15
+  "Laeuft: $((Innen).Count -gt 0)"
+  Set-Content "$programm\sitzung.txt" ''
+  Schliessen; Start-Sleep 8; Abschiessen
+  Sauber 'Nach einer Sitzung'
+  $weg = Warte { -not (Test-Path -LiteralPath $datei) } 40
+  "Datei geloescht: $weg"
+  if (-not $weg) { $script:fehler += 'Die .exe ist nach einer Sitzung noch da' }
+  if (-not (Test-Path -LiteralPath (Join-Path $ordner 'bleibt.txt')) -or -not (Test-Path $Exe)) { $script:fehler += 'Es wurde zu viel geloescht' }
 
   '--- Reste der Prozesse mit erhoehten Rechten'
   $reste = @($system | Where-Object { Test-Path $_ })
