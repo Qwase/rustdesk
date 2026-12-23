@@ -157,19 +157,24 @@ pub fn nach_ende() {
     };
     let programm = lokal.join(NAME);
     let ordner = [programm.clone(), roaming.join(NAME)];
+    // Schon beim Warten merken: Sind zwei heruntergeladene Dateien offen, wartet
+    // je ein Prozess, und der erste loescht die Marke mit dem Ordner.
+    let marke = programm.join(MARKE);
+    let mut sitzung_gelaufen = false;
     loop {
         // Dreimal hintereinander ruhig: Beim Wechsel auf erhoehte Rechte loesen
         // sich Prozesse kurz nacheinander ab.
         let mut ruhig = 0;
         while ruhig < 3 {
             sleep(Duration::from_millis(700));
+            sitzung_gelaufen |= marke.exists();
             ruhig = if laeuft(&programm) { 0 } else { ruhig + 1 };
         }
         let _sperre = sperren();
         if laeuft(&programm) {
             continue;
         }
-        let sitzung_gelaufen = programm.join(MARKE).exists();
+        sitzung_gelaufen |= marke.exists();
         // Windows und Virenscanner geben Dateien manchmal verzoegert frei.
         for _ in 0..40 {
             for o in &ordner {

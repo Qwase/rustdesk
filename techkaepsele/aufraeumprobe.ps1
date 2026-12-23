@@ -62,7 +62,7 @@ function Sauber([string]$Fall) {
 
   '--- 4. Ohne Administratorrechte'
   runas /trustlevel:0x20000 "`"$((Resolve-Path $Exe).Path)`"" 2>&1 | Out-String
-  if (Warte { (Innen).Count -gt 0 } 20) {
+  if (Warte { (Innen).Count -gt 0 } 45) {
     Start-Sleep 12
     Get-CimInstance Win32_Process -Filter "Name='$Name.exe'" | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }
     Schliessen
@@ -70,23 +70,33 @@ function Sauber([string]$Fall) {
     "Programm beendet: $weg"
     if (-not $weg) { $script:fehler += 'Ohne Administratorrechte: Das X beendet das Programm nicht'; Abschiessen }
     Sauber 'Ohne Administratorrechte'
-  } else { 'Start ohne Administratorrechte hier nicht moeglich, nicht geprueft' }
+  } else {
+    'Start ohne Administratorrechte hier nicht moeglich, nicht geprueft'
+    # Ein verspaeteter Start darf die naechste Pruefung nicht stoeren
+    Get-CimInstance Win32_Process -Filter "Name LIKE '$Name%'" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Start-Sleep 2
+    Remove-Item $programm, $daten -Recurse -Force -ErrorAction SilentlyContinue
+  }
 
-  '--- 5. Nach einer Sitzung geht auch die .exe'
+  '--- 5. Nach einer Sitzung geht auch die .exe, bei zwei offenen beide'
   # Sonderzeichen im Pfad wie bei einem Benutzer "A & B %x%"
   $ordner = Join-Path $env:TEMP 'A & B %x% (1)'
   New-Item -ItemType Directory -Force $ordner | Out-Null
-  $datei = Join-Path $ordner "$Name-TESTTEST22 (1).exe"
-  Copy-Item $Exe $datei
+  $dateien = "$Name-TESTTEST22.exe", "$Name-TESTTEST22 (1).exe" | ForEach-Object { Join-Path $ordner $_ }
+  $dateien | ForEach-Object { Copy-Item $Exe $_ }
   Set-Content (Join-Path $ordner 'bleibt.txt') 'x'
-  Start-Process $datei; Start-Sleep 15
-  "Laeuft: $((Innen).Count -gt 0)"
+  $dateien | ForEach-Object { Start-Process $_; Start-Sleep 3 }
+  $da = Warte { (Innen).Count -gt 0 -and (Helfer).Count -eq 2 } 60
+  Start-Sleep 12
+  "Laeuft: $da, wartende Helfer: $((Helfer).Count)"
+  if (-not $da) { $script:fehler += 'Start aus einem Ordner mit Sonderzeichen: Programm laeuft nicht' }
   Set-Content "$programm\sitzung.txt" ''
   Schliessen; Start-Sleep 8; Abschiessen
   Sauber 'Nach einer Sitzung'
-  $weg = Warte { -not (Test-Path -LiteralPath $datei) } 40
-  "Datei geloescht: $weg"
+  $weg = Warte { -not ($dateien | Where-Object { Test-Path -LiteralPath $_ }) } 40
+  "Dateien geloescht: $weg"
   if (-not $weg) { $script:fehler += 'Die .exe ist nach einer Sitzung noch da' }
+  Get-ChildItem -LiteralPath $ordner | ForEach-Object { "  $($_.Name)" }
   if (-not (Test-Path -LiteralPath (Join-Path $ordner 'bleibt.txt')) -or -not (Test-Path $Exe)) { $script:fehler += 'Es wurde zu viel geloescht' }
 
   '--- Reste der Prozesse mit erhoehten Rechten'

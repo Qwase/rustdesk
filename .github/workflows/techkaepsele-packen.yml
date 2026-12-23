@@ -9,6 +9,10 @@ on:
       lauf:
         description: Nummer des Laufs von techkaepsele.yml (run id)
         required: true
+      nur_probe:
+        description: Ohne Signaturen packen und nur die Proben laufen lassen, kein Ergebnis
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -51,11 +55,13 @@ jobs:
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:INNEN_KEY -in innen/innen.tar.enc -out innen.tar
           tar -xf innen.tar
           CLIENT_VERSION=$(tr -d '\r\n' < version.txt)
-          PYTHONUTF8=1 python3 techkaepsele/signaturen.py anwenden rustdesk techkaepsele/signaturen "$CLIENT_VERSION"
+          [ "${{ inputs.nur_probe }}" = true ] ||
+            PYTHONUTF8=1 python3 techkaepsele/signaturen.py anwenden rustdesk techkaepsele/signaturen "$CLIENT_VERSION"
           echo "CLIENT_VERSION=$CLIENT_VERSION" >> "$GITHUB_ENV"
 
       # Die Kette pruefen wie beim Kunden, nicht nur die Bytes.
       - name: Windows prueft die Signaturen
+        if: ${{ !inputs.nur_probe }}
         shell: powershell
         run: |
           $alle = Get-ChildItem rustdesk -Recurse -Include *.exe, *.dll | Get-AuthenticodeSignature
@@ -88,7 +94,7 @@ jobs:
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: techkaepsele-support
+          name: techkaepsele-support${{ inputs.nur_probe && '-nur-probe' || '' }}
           path: ergebnis/client.tar.cms
           retention-days: 30
           if-no-files-found: error
