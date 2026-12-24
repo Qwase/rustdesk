@@ -1,95 +1,95 @@
 {
-  "version": "1.5.5-7",
+  "version": "1.5.5-9",
   "dateien": {
     "desktop_drop_plugin.dll": {
       "signatur": "desktop_drop_plugin.dll.sig",
-      "pruefsumme": 347923,
-      "vorher": "a91ee95d522ef6d70f643eebd953590fac87bb37402cf80531559189141d8bae",
-      "nachher": "b71561378f678bfe95b7e5ba77ce05d1288707be8fb22d26d49f861c112b6576"
+      "pruefsumme": 400239,
+      "vorher": "b21e4a066030e32c796a58a856395798956d9911a837e725a84ba4ef4dafed54",
+      "nachher": "717ae6253fdfac5284080c4a97a5eefec124e329c06c66f2bfe1464023cc76a2"
     },
     "desktop_multi_window_plugin.dll": {
       "signatur": "desktop_multi_window_plugin.dll.sig",
-      "pruefsumme": 418643,
-      "vorher": "d9298e4f94f1d018f87ac3c1f8d3fc96a4c36d18257ce9b104a36b2a3130ae1e",
-      "nachher": "e9f541644660b9960fb82f3473037c69ba4a4e65cdc59c0382bf122f61cfabc1"
+      "pruefsumme": 465548,
+      "vorher": "c69fa5f187a513a75047a85b6cc69a587aacfb4f1e65926b19dc76e00aaa851a",
+      "nachher": "d49c91710ed4991f7c3410cbddf5a6b83a30efef828195d7f4f08e500199a931"
     },
     "dylib_virtual_display.dll": {
       "signatur": "dylib_virtual_display.dll.sig",
-      "pruefsumme": 351919,
-      "vorher": "7cbae1d1b6404e45c9b682e77302bab35d051a883c6389c86e868f859fbdd870",
-      "nachher": "18f3d25d72e16956a2adb4cc561462ee0e8edb02ba74b6d14422aa9d4e7bf96e"
+      "pruefsumme": 331446,
+      "vorher": "536a411630bf4d0dfbfce6ce78732a96f699c4a482dc0550b39cb4cdf02b344d",
+      "nachher": "bbde8bad8505b7ef7f45c2fe7b916906d329e704d5b9e0def7c82ad46e81cafe"
     },
     "file_selector_windows_plugin.dll": {
       "signatur": "file_selector_windows_plugin.dll.sig",
-      "pruefsumme": 391404,
-      "vorher": "7c384d10a91a84052b4f78fd5cc8a76b6eac8820266a96cd059455f26fa0ec8a",
-      "nachher": "a04a2b9ddbdea2d66e56fdd091a9e9e59c49d3f3ea82d1cb3853d816d9b1fa8b"
+      "pruefsumme": 406872,
+      "vorher": "fd8e8bccb65b47bba1c421b0c6b9581affa8f1f4464e5ebd007c072b9a87d43c",
+      "nachher": "67a38e8d0d4404d110ab04f1e49ad8eb69e5731052273777131c4ca9ed9229ae"
     },
     "flutter_custom_cursor_plugin.dll": {
       "signatur": "flutter_custom_cursor_plugin.dll.sig",
-      "pruefsumme": 338725,
-      "vorher": "e7c0be3598b6dd615defcb325c2cc6b6d88496a5eab0689b0314197c2b8f1dfb",
-      "nachher": "048cbd1e95257ef19ade9386cf92134f905d374ec85fd00786a5b5848cff5af1"
+      "pruefsumme": 384648,
+      "vorher": "ee387a45d35a1c7777f091670104fc05d557b0acb56db3a5e69c5b04e91bd320",
+      "nachher": "f1917dfd33f26fd1245dc25ceb9dcc9133d1748c149c34f4143ec541530a8f32"
     },
     "flutter_gpu_texture_renderer_plugin.dll": {
       "signatur": "flutter_gpu_texture_renderer_plugin.dll.sig",
-      "pruefsumme": 363537,
-      "vorher": "2589a6fe3d53ea33670d045c2b20400621fb881b49f5c78550a064fd539abbdf",
-      "nachher": "1075e523a818d165f1f4be2c1fb14ecf2c31e5615afd8bca4402c96e34c02b9b"
+      "pruefsumme": 393186,
+      "vorher": "11de6ddcd54aa975840abcc5a4b5ef8ff03c4ee3efd20b4a42e2801f377acc82",
+      "nachher": "ebedfbf1d1885e58c8e1cd06947fefb381f80d1fb0eaabd9b04b176945e49b06"
     },
     "flutter_windows.dll": {
       "signatur": "flutter_windows.dll.sig",
-      "pruefsumme": 18105372,
+      "pruefsumme": 18086922,
       "vorher": "295d3767a5e5c4017f4877e67a4a8926178ecdfbb1196c3bd21ec5f5097f5ed3",
-      "nachher": "0c51b1c4ff7f49b7db022db587e279050cc91bcb244d5eefc1a847fbd4c3164f"
+      "nachher": "f5217d35b61edecea4288ac763a0ddaa801c0e3c7c5e00804955873e765690ca"
     },
     "librustdesk.dll": {
       "signatur": "librustdesk.dll.sig",
-      "pruefsumme": 41716532,
-      "vorher": "59df506e5169385fa647e88ad3be08b595ddb1aa3832c437296e3d6a53a778e2",
-      "nachher": "f7d463d5fbea42b890f1b7734eb82b59e8609c01bccade35cc8b79333078935d"
+      "pruefsumme": 41725959,
+      "vorher": "94080ed97916fd7523330616dc5f3c43c1dfeca79244facb52fd74def92876e5",
+      "nachher": "94cec2e72b0f7842773f797b69b74776bee4e6e4f13d39e96def045c6cdda7c2"
     },
     "screen_retriever_plugin.dll": {
       "signatur": "screen_retriever_plugin.dll.sig",
-      "pruefsumme": 566721,
-      "vorher": "661013211b6f98a4c0a56476472522e56844ad8742ef7ff0ddec8a706d64cc90",
-      "nachher": "54f0f6ce1d935b050f2a131b15e76730e225a4cbc51ffa31246d568bf190c476"
+      "pruefsumme": 601283,
+      "vorher": "a1bba1fb48fd0a2189e9665a2ba8bf650664cc8563c019481beb071a46dfbef6",
+      "nachher": "140320b0d921e5c99625475693b2205ac118c8c2217bc69316d32f5ec6d94ec8"
     },
     "techkaepsele-support.exe": {
       "signatur": "techkaepsele-support.exe.sig",
-      "pruefsumme": 434731,
-      "vorher": "952eadf411ca2b7183d922304dd1797cf946c5186896ff10fc712702cae44f84",
-      "nachher": "693868c1f6b603a5d4e4991f15ddb26dbe21177942aed70827c29cebcc24b0da"
+      "pruefsumme": 453524,
+      "vorher": "743e6ce4d1b217695f9cef7cfa676216564c5f0a57889857edfb1b4d7c1c7a68",
+      "nachher": "c1bcb7dda98f4a98c7c7f07ea0de7773ac3410139a6748c86ebac71286ff3463"
     },
     "texture_rgba_renderer_plugin.dll": {
       "signatur": "texture_rgba_renderer_plugin.dll.sig",
-      "pruefsumme": 381232,
-      "vorher": "d1dcc38cc7eae3b30fbc086c1c8d5a699b5bcafdff40b251304d498ff23c85f2",
-      "nachher": "be2bfd3b1421f77dea90c17626dcc55169fc769c5c1cddc81cb23ab72816e319"
+      "pruefsumme": 343170,
+      "vorher": "8c04888c003bed2724f043108004f390e34f0ee75aff9e60418e00ddc99c6dbf",
+      "nachher": "330dc26ad19f865c0cb3b88c49ac1b3056521db9e294d228373005b2a1de6e48"
     },
     "uni_links_desktop_plugin.dll": {
       "signatur": "uni_links_desktop_plugin.dll.sig",
-      "pruefsumme": 569579,
-      "vorher": "4d2a2be3f7c838c0874d8979a49fee69f4a664ad730a5a82b149887d427fd960",
-      "nachher": "6947abb25bf8724a0442d83509d4a4a546834b4e4ee0944011f9d40cf3bb9d14"
+      "pruefsumme": 592133,
+      "vorher": "cd071c2c3bba1304e142f267e2c9ad7fa1ec39d84c3ce55ec79d2d32a1e8556c",
+      "nachher": "b1510d1c94db9f15118ac0baad8bbb0a5c88be457b2fc6bb546fe4515e4aae94"
     },
     "url_launcher_windows_plugin.dll": {
       "signatur": "url_launcher_windows_plugin.dll.sig",
-      "pruefsumme": 367922,
-      "vorher": "c62df318902928c37fa9bdc0a9bbb1ab664c22bf3f09ea9826117d4a5e50b799",
-      "nachher": "e5a539c30675e179f37b6a0a7b5d97c98bce352217dbc55509694908e7b50fb5"
+      "pruefsumme": 397672,
+      "vorher": "c29e11a82648bcedb3332726c7f11bbead4cc5b9d22cc8f46c9c79227d9585cc",
+      "nachher": "32324633345e07b2425dfdd29534f71c69e3d29dede35c5ffdd4f348092ec515"
     },
     "window_manager_plugin.dll": {
       "signatur": "window_manager_plugin.dll.sig",
-      "pruefsumme": 615394,
-      "vorher": "9fa6e684717db718afdeb3ad626629bcc3de82fdb70b73cd13b84f617c937a29",
-      "nachher": "4843a75257120556fbde94f056a3ea337c671e644c9e351378ff6d3bec4e1e5f"
+      "pruefsumme": 620659,
+      "vorher": "1def36b81ee0a6332621eb1f9904ee66b280d87ab5b08ef3696c0689431a9bde",
+      "nachher": "03f98b5c5582bc6da8651a0fff99e08528c2695f23eae559454377e075271889"
     },
     "window_size_plugin.dll": {
       "signatur": "window_size_plugin.dll.sig",
-      "pruefsumme": 595078,
-      "vorher": "0c5bb6def4885d4fc98e3da807721b1290301b2339f1d3738571ac73acff9603",
-      "nachher": "ade39478e9672d681c107d6f074a549534212a9a765f0ff3f4677820933db8ed"
+      "pruefsumme": 586030,
+      "vorher": "a47d5f5ae4705209c9df8977c325de7ef6f4e7d4c41f681d8f78b43ca1d752df",
+      "nachher": "2e89f7052c4855b86d157afd5b33b5fd039c2313dcd16f04b3fe8c16199f54a2"
     }
   }
 }
