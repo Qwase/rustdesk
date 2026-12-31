@@ -1,0 +1,95 @@
+{
+  "version": "1.5.5-11",
+  "dateien": {
+    "desktop_drop_plugin.dll": {
+      "signatur": "desktop_drop_plugin.dll.sig",
+      "pruefsumme": 362545,
+      "vorher": "df51758c27081b3451251d72de02ff60d70b43db17dc57a8043bce158e149507",
+      "nachher": "ca4515fe1723c16e45cd342c54e7b1eaa7c9a593b64e8a73a5da4eb635727c9c"
+    },
+    "desktop_multi_window_plugin.dll": {
+      "signatur": "desktop_multi_window_plugin.dll.sig",
+      "pruefsumme": 421785,
+      "vorher": "8ac0e11c738e86b92a6d89e4f99e5af699a609f14d4867a5d0cd198979342e69",
+      "nachher": "68f851c4effa9036f3c6ab29d56121c4b4f9c050ca112f04f207a753ff008983"
+    },
+    "dylib_virtual_display.dll": {
+      "signatur": "dylib_virtual_display.dll.sig",
+      "pruefsumme": 367690,
+      "vorher": "c77de278bdb7c4ffd3350b8dc468c1a7002f415c757e0dc983a1ac898e2a1e7f",
+      "nachher": "3fb2bea494694a626923c5b2391d1a8e0d6908ad6e5dda5107d186b29c084070"
+    },
+    "file_selector_windows_plugin.dll": {
+      "signatur": "file_selector_windows_plugin.dll.sig",
+      "pruefsumme": 418264,
+      "vorher": "3c756258cc372a0c3787b7804d6d10d728f71150dc45a5172372db35960f7a5a",
+      "nachher": "22ae0b84f125bd0833e728c13d26d4429230793f1d6373c412124bf28c19049a"
+    },
+    "flutter_custom_cursor_plugin.dll": {
+      "signatur": "flutter_custom_cursor_plugin.dll.sig",
+      "pruefsumme": 332150,
+      "vorher": "c4fb7dcd64b51a9ecd2305f751d62e3e4e9eb2e80e4768c50def686da37d8aa0",
+      "nachher": "43492d556fc5049871b60555afe0a236944951597460e6ba0d107b5b16b3051f"
+    },
+    "flutter_gpu_texture_renderer_plugin.dll": {
+      "signatur": "flutter_gpu_texture_renderer_plugin.dll.sig",
+      "pruefsumme": 398856,
+      "vorher": "46844b5a9c99033d60ebda2933046737873483e2703c0882912eabce721b2c28",
+      "nachher": "1e16a17a365d054d09d61bea51fc3298d133d36764b4e24bfc76de122f5e5e6b"
+    },
+    "flutter_windows.dll": {
+      "signatur": "flutter_windows.dll.sig",
+      "pruefsumme": 18096305,
+      "vorher": "295d3767a5e5c4017f4877e67a4a8926178ecdfbb1196c3bd21ec5f5097f5ed3",
+      "nachher": "d1f38d8016b2a794f3d7ac6c9bd4719d3aec53c3184d2417051fa222004ba7d6"
+    },
+    "librustdesk.dll": {
+      "signatur": "librustdesk.dll.sig",
+      "pruefsumme": 41748309,
+      "vorher": "a1df5e54d8b01972430322a9f03250eb12d95ca7501f0dd4eaf00891e06ced6a",
+      "nachher": "a5497ac59ca45b325eb0b2a40fae9429634e170094df526b4c5fc61c9921cb63"
+    },
+    "screen_retriever_plugin.dll": {
+      "signatur": "screen_retriever_plugin.dll.sig",
+      "pruefsumme": 573487,
+      "vorher": "cfc814d5aa5824d899be006eecec573763417a1fbb8ebcd102296a579d3c9375",
+      "nachher": "5a06ddc05bda156824574ef76acd93c21bf1628c1316256daa99b8d924418551"
+    },
+    "techkaepsele-fernzugriff.exe": {
+      "signatur": "techkaepsele-fernzugriff.exe.sig",
+      "pruefsumme": 468895,
+      "vorher": "b4d6fbc1da88cccee1c2e1dccd5dc6d2ff8a4b9cb0c96488c05ef845b79b1ab8",
+      "nachher": "aaedea3fb5ec9844f579734cef1ea022e67e84d688d15e3b0c38d4e860d74683"
+    },
+    "texture_rgba_renderer_plugin.dll": {
+      "signatur": "texture_rgba_renderer_plugin.dll.sig",
+      "pruefsumme": 358789,
+      "vorher": "58c3442504ab1f146094d2e5fb2fd449b39a686cd6e02359aeaaae6aade40838",
+      "nachher": "8cf6d80809457be9acfb833b1abf4b6e0ca82e83769957595525814b2acdf12f"
+    },
+    "uni_links_desktop_plugin.dll": {
+      "signatur": "uni_links_desktop_plugin.dll.sig",
+      "pruefsumme": 599187,
+      "vorher": "b16b6580ca95cd59b9bba6de953fe9486cf7dbde20edb7ce3d397ab0685fdcb1",
+      "nachher": "05fd72cfcae7c523633b62d67d10aa84214bf93837baa18f0a53acdc53857191"
+    },
+    "url_launcher_windows_plugin.dll": {
+      "signatur": "url_launcher_windows_plugin.dll.sig",
+      "pruefsumme": 351163,
+      "vorher": "53f6c20ca9164b8f8822869b3e62fe156d0c77207dd8bfd913f2a35c2635e850",
+      "nachher": "69c5baa76bdfae452c5c16e7e6440583ab62b26a5c7e42dc7a24a2b33d5e276c"
+    },
+    "window_manager_plugin.dll": {
+      "signatur": "window_manager_plugin.dll.sig",
+      "pruefsumme": 597747,
+      "vorher": "f27547887244d7f14bb7b94f189bb36a0ff65e16c45cdb8ddd589f00d75e1031",
+      "nachher": "b6cb9a3f26f502b2bd0ab7bef422620f049086c7730679ccdb4f6655eaf54c05"
+    },
+    "window_size_plugin.dll": {
+      "signatur": "window_size_plugin.dll.sig",
+      "pruefsumme": 544210,
+      "vorher": "e26c3e47e62b1442e2880caa8c028acfa2966c9368343b8b81d2ec2610b9ed70",
+      "nachher": "1681e88f15b958f574fa3e9d7eda5d1f631e1bb8e87c1a12defabda552e056b0"
+    }
+  }
+}
