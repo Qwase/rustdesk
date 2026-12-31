@@ -12,6 +12,14 @@ seine Daten, nach einer Sitzung auch die heruntergeladene Datei
 Die Upstream-Dateien in diesem Fork sind unverändert. Alle Anpassungen macht
 `anpassen.py` beim Bauen, die Einstellungen stehen in `client.json`.
 
+## Variante "techkäpsele Fernzugriff"
+
+Mit `variante: fernzugriff` entsteht statt des portablen Programms ein fester
+Zugang (`fernzugriff.json`, `einrichten.rs`): Der Doppelklick installiert ihn als
+Windows-Dienst. Der Einmal-Code im Dateinamen holt das Passwort vom Cockpit
+(`support.quasebarth.org/z`); in der Datei selbst steht kein Passwort. Der Build
+richtet den Dienst zur Probe ein und entfernt ihn wieder (`fernzugriffprobe.ps1`).
+
 ## Neue Fassung
 
 1. Fork auf GitHub mit "Sync fork" abgleichen.

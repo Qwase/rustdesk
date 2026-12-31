@@ -1,4 +1,5 @@
-# Baut den portablen Windows-Client "techkaepsele Support" (nur x64).
+# Baut den portablen Windows-Client "techkaepsele Support" (nur x64), mit
+# variante=fernzugriff den festen Fernzugriff als Windows-Dienst.
 # Abgeleitet aus flutter-build.yml; Anpassungen macht techkaepsele/anpassen.py.
 # Das Ergebnis wird mit techkaepsele/build.crt verschluesselt abgelegt: Artefakte
 # eines oeffentlichen Repos kann jeder GitHub-Nutzer laden, die .exe soll es aber
@@ -8,22 +9,30 @@
 # gehen dazu als "techkaepsele-innen" (verschluesselt mit TECHKAEPSELE_INNEN_KEY)
 # an die zweite Stufe, techkaepsele-packen.yml.
 name: techkaepsele Support
+run-name: techkaepsele ${{ inputs.variante }}
 
 on:
   workflow_dispatch:
+    inputs:
+      variante:
+        description: support (Einmal-Fernwartung) oder fernzugriff (fester Zugang als Dienst)
+        type: choice
+        options: [support, fernzugriff]
+        default: support
 
 permissions:
   contents: read
 
 concurrency:
-  group: techkaepsele
+  group: techkaepsele-${{ inputs.variante }}
   cancel-in-progress: true
 
 env:
   RUST_VERSION: "1.75"
   LLVM_VERSION: "15.0.6"
   FLUTTER_VERSION: "3.24.5"
-  EXE: techkaepsele-support.exe
+  VARIANTE: ${{ inputs.variante }}
+  EXE: techkaepsele-${{ inputs.variante }}.exe
 
 jobs:
   bridge:
@@ -144,7 +153,8 @@ jobs:
             if grep -rqaF "$n" rustdesk; then echo "::error::$n steckt noch im Programm"; exit 1; fi
           done
           grep -rqaF rd.quasebarth.org rustdesk
-          grep -rqaF https://support.quasebarth.org/m rustdesk
+          case $VARIANTE in support) A=m ;; fernzugriff) A=z ;; esac
+          grep -rqaF https://support.quasebarth.org/$A rustdesk
 
       - name: Innere Dateien fuer die zweite Stufe
         shell: bash
@@ -176,7 +186,9 @@ jobs:
           mv target/release/rustdesk-portable-packer.exe "ergebnis/$EXE"
           cd ergebnis
           SHA=$(sha256sum "$EXE" | cut -d' ' -f1)
-          printf '{"version":"%s","sha256":"%s","commit":"%s","raeumt_auf":true,"meldet_sich":true}\n' "$CLIENT_VERSION" "$SHA" "$GITHUB_SHA" > client.json
+          MERKMALE=',"raeumt_auf":true,"meldet_sich":true'
+          [ "$VARIANTE" = support ] || MERKMALE=''
+          printf '{"version":"%s","sha256":"%s","commit":"%s"%s}\n' "$CLIENT_VERSION" "$SHA" "$GITHUB_SHA" "$MERKMALE" > client.json
           cat client.json; ls -l
           tar -cf client.tar "$EXE" client.json
           openssl cms -encrypt -binary -stream -aes256 -in client.tar -outform DER -out client.tar.cms ../techkaepsele/build.crt
@@ -191,13 +203,21 @@ jobs:
       # Scheitert, wenn sich das Programm nicht anmeldet oder einen fremden
       # Server anspricht. Das Abholskript nimmt nur erfolgreiche Laeufe.
       - name: Probelauf
+        if: env.VARIANTE == 'support'
         shell: powershell
         run: .\techkaepsele\probelauf.ps1 -Exe ".\ergebnis\$env:EXE"
 
       # Scheitert, wenn nach dem Beenden etwas auf dem Computer zurueckbleibt.
       - name: Aufraeumen pruefen
+        if: env.VARIANTE == 'support'
         shell: powershell
         run: .\techkaepsele\aufraeumprobe.ps1 -Exe ".\ergebnis\$env:EXE"
+
+      # Installiert den festen Fernzugriff auf dem Build-Rechner wirklich.
+      - name: Einrichtung pruefen
+        if: env.VARIANTE == 'fernzugriff'
+        shell: powershell
+        run: .\techkaepsele\fernzugriffprobe.ps1 -Exe ".\ergebnis\$env:EXE"
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()

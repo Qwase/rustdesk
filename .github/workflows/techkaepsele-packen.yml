@@ -2,6 +2,7 @@
 # techkaepsele.yml und den am Mac erzeugten Signaturen (techkaepsele/signaturen/).
 # Das Ergebnis selbst ist aussen noch unsigniert und wird danach signiert.
 name: techkaepsele Support packen
+run-name: techkaepsele ${{ inputs.variante }} packen
 
 on:
   workflow_dispatch:
@@ -9,6 +10,11 @@ on:
       lauf:
         description: Nummer des Laufs von techkaepsele.yml (run id)
         required: true
+      variante:
+        description: support (Einmal-Fernwartung) oder fernzugriff (fester Zugang als Dienst)
+        type: choice
+        options: [support, fernzugriff]
+        default: support
       nur_probe:
         description: Ohne Signaturen packen und nur die Proben laufen lassen, kein Ergebnis
         type: boolean
@@ -19,12 +25,13 @@ permissions:
   actions: read
 
 concurrency:
-  group: techkaepsele-packen
+  group: techkaepsele-packen-${{ inputs.variante }}
   cancel-in-progress: true
 
 env:
   RUST_VERSION: "1.75"
-  EXE: techkaepsele-support.exe
+  VARIANTE: ${{ inputs.variante }}
+  EXE: techkaepsele-${{ inputs.variante }}.exe
 
 jobs:
   windows:
@@ -56,7 +63,7 @@ jobs:
           tar -xf innen.tar
           CLIENT_VERSION=$(tr -d '\r\n' < version.txt)
           [ "${{ inputs.nur_probe }}" = true ] ||
-            PYTHONUTF8=1 python3 techkaepsele/signaturen.py anwenden rustdesk techkaepsele/signaturen "$CLIENT_VERSION"
+            PYTHONUTF8=1 python3 techkaepsele/signaturen.py anwenden rustdesk "techkaepsele/signaturen$([ "$VARIANTE" = support ] || echo "-$VARIANTE")" "$CLIENT_VERSION"
           echo "CLIENT_VERSION=$CLIENT_VERSION" >> "$GITHUB_ENV"
 
       # Die Kette pruefen wie beim Kunden, nicht nur die Bytes.
@@ -87,7 +94,9 @@ jobs:
           mv target/release/rustdesk-portable-packer.exe "ergebnis/$EXE"
           cd ergebnis
           SHA=$(sha256sum "$EXE" | cut -d' ' -f1)
-          printf '{"version":"%s","sha256":"%s","commit":"%s","raeumt_auf":true,"meldet_sich":true}\n' "$CLIENT_VERSION" "$SHA" "$GITHUB_SHA" > client.json
+          MERKMALE=',"raeumt_auf":true,"meldet_sich":true'
+          [ "$VARIANTE" = support ] || MERKMALE=''
+          printf '{"version":"%s","sha256":"%s","commit":"%s"%s}\n' "$CLIENT_VERSION" "$SHA" "$GITHUB_SHA" "$MERKMALE" > client.json
           cat client.json; ls -l
           tar -cf client.tar "$EXE" client.json
           openssl cms -encrypt -binary -stream -aes256 -in client.tar -outform DER -out client.tar.cms ../techkaepsele/build.crt
@@ -100,13 +109,21 @@ jobs:
           if-no-files-found: error
 
       - name: Probelauf
+        if: env.VARIANTE == 'support'
         shell: powershell
         run: .\techkaepsele\probelauf.ps1 -Exe ".\ergebnis\$env:EXE"
 
       # Scheitert, wenn nach dem Beenden etwas auf dem Computer zurueckbleibt.
       - name: Aufraeumen pruefen
+        if: env.VARIANTE == 'support'
         shell: powershell
         run: .\techkaepsele\aufraeumprobe.ps1 -Exe ".\ergebnis\$env:EXE"
+
+      # Installiert den festen Fernzugriff auf dem Build-Rechner wirklich.
+      - name: Einrichtung pruefen
+        if: env.VARIANTE == 'fernzugriff'
+        shell: powershell
+        run: .\techkaepsele\fernzugriffprobe.ps1 -Exe ".\ergebnis\$env:EXE"
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
