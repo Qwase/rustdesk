@@ -145,6 +145,12 @@ if FEST:
             '        return None;\n'
             '    }\n'
             '    let click_setup = cfg!(windows) && args.is_empty()')
+    # Verbindungen laufen ueber rd.quasebarth.org; von aussen muss nichts herein.
+    # "block" statt keiner Regel: So fragt Windows nie nach einer Freigabe.
+    ersetze('src/platform/windows.rs', 'dir=in action=allow program', 'dir=in action=block program')
+    # Die Suche im lokalen Netz ist aus, der Port dafuer bliebe trotzdem offen.
+    ersetze('src/rendezvous_mediator.rs', 'let start_lan_listening = crate::platform::is_installed();',
+            'let start_lan_listening = false;')
 
 # 6. Der Selbstentpacker kopiert sonst eine Windows-Systemdatei (RuntimeBroker)
 #    fuer den Privatmodus. Der ist aus, und Virenscanner stoeren sich daran.

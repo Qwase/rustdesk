@@ -4,6 +4,7 @@
   "disable-settings": "Y",
   "disable-account": "Y",
   "disable-ab": "Y",
+  "disable-tcp-listen": "Y",
   "override-settings": {
     "custom-rendezvous-server": "rd.quasebarth.org",
     "key": "zDkAmByDsxHfF4ml6SVFrfGGYvoH11aPk3D4DOUla5E=",

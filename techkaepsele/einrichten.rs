@@ -280,6 +280,7 @@ fn ist_entpackt(ordner: &Path) -> bool {
 /// Das laufende Programm liegt selbst darin, darum loescht die Eingabeauf-
 /// forderung nach dem Ende. Der Pfad steht in einer Umgebungsvariablen.
 fn entpacktes_loeschen() {
+    use winapi::um::winbase::{CREATE_BREAKAWAY_FROM_JOB, CREATE_NO_WINDOW};
     let (Ok(exe), Some(windows)) = (std::env::current_exe(), std::env::var_os("SystemRoot")) else {
         return;
     };
@@ -287,13 +288,18 @@ fn entpacktes_loeschen() {
         return;
     };
     let system = Path::new(&windows).join("System32");
-    let _ = Command::new(system.join("cmd.exe"))
+    let starten = |flags: u32| {
+        Command::new(system.join("cmd.exe"))
         .raw_arg("/d /q /c for /l %i in (1,1,20) do if exist \"%TK_ORDNER%\" (ping -n 2 127.0.0.1 >nul & rd /s /q \"%TK_ORDNER%\")")
         .env("TK_ORDNER", ordner)
         .current_dir(&system)
-        .creation_flags(winapi::um::winbase::CREATE_NO_WINDOW)
+        .creation_flags(CREATE_NO_WINDOW | flags)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
-        .spawn();
+        .spawn()
+    };
+    // Ueber SSH gestartet, beendet Windows mit der Sitzung alles, was sie
+    // gestartet hat. Das Aufraeumen loest sich davon, wo es erlaubt ist.
+    let _ = starten(CREATE_BREAKAWAY_FROM_JOB).or_else(|_| starten(0));
 }

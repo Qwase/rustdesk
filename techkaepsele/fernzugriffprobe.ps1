@@ -59,6 +59,8 @@ $s = Get-CimInstance Win32_Service -Filter "Name='$name'"
 Soll 'Dienst laeuft und startet automatisch' ($s.State -eq 'Running' -and $s.StartMode -eq 'Auto')
 $toml = "$(Get-ChildItem $cfg -Filter *.toml -ErrorAction SilentlyContinue | Get-Content -Raw)"
 Soll 'Passwort gesetzt, nicht im Klartext' ($toml -match "(?m)^password = ['`"].{20,}['`"]" -and $toml -notmatch 'Probe123')
+$regeln = @(Get-NetFirewallRule -DisplayName "$name Service" -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Direction) $($_.Action)" } | Sort-Object)
+Soll "Firewall laesst nichts herein ($($regeln -join ', '))" (($regeln -join ', ') -eq 'Inbound Block, Outbound Allow')
 Soll 'am Vermittlungsserver angemeldet' (Warten 60 { "$(Get-ChildItem $cfg -Filter *.toml | Get-Content -Raw)" -match 'key_confirmed = true' })
 Soll 'entpackter Ordner ist weg' (Warten 45 { -not (Test-Path "$env:LOCALAPPDATA\$name") })
 Soll 'Passwort nicht im Protokoll' (-not (Get-ChildItem "$env:APPDATA\$name", "$cfg\.." -Recurse -Filter *.log -ErrorAction SilentlyContinue | Select-String 'Probe123'))
@@ -69,6 +71,11 @@ $ziele = @(Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 5156, 515
   Where-Object { $_.Properties[1].Value -like "*\$name.exe" -and $_.Properties[2].Value -eq '%%14593' } | ForEach-Object { $_.Properties[5].Value } | Sort-Object -Unique)
 $fremd = @($ziele | Where-Object { $_ -notmatch '^(127\.|::1$|0\.0\.0\.0$|::$)' -and $erlaubt -notcontains $_ })
 Soll "nur eigene Server angesprochen ($($ziele -join ', '))" ($ziele.Count -gt 0 -and $fremd.Count -eq 0)
+
+$nr = @(Get-Process $name | ForEach-Object { $_.Id })
+$offen = @(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $nr -contains $_.OwningProcess } | ForEach-Object { "TCP $($_.LocalPort)" }) +
+  @(Get-NetUDPEndpoint -ErrorAction SilentlyContinue | Where-Object { $nr -contains $_.OwningProcess -and $_.LocalPort -lt 49152 } | ForEach-Object { "UDP $($_.LocalPort)" })
+Soll "kein fester Port offen ($($offen -join ', '))" ($nr.Count -gt 0 -and $offen.Count -eq 0)
 
 Restart-Service $name -Force; Start-Sleep 15
 $id = (& "$programm\$name.exe" --get-id | Out-String).Trim()
