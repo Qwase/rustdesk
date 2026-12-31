@@ -2,9 +2,11 @@
 //!
 //! Das Cockpit gibt der heruntergeladenen .exe einen Einmal-Code in den Namen:
 //! techkaepsele-fernzugriff-K7M2QX9RTB.exe. Ein Doppelklick genuegt: Das Programm
-//! holt mit dem Code das Passwort, installiert sich als Windows-Dienst, setzt das
-//! Passwort und meldet ID und Rechnername. Danach gilt der Code nicht mehr. Das
-//! Passwort steht nie in der Datei, im Protokoll oder in einer Befehlszeile.
+//! prueft den Code und installiert sich als Windows-Dienst. Den Rest erledigt das
+//! installierte Programm, denn nur von dem nimmt der Dienst Einstellungen an: Es
+//! holt das Passwort, setzt es und meldet ID und Rechnername. Danach gilt der Code
+//! nicht mehr. Das Passwort steht nie in der Datei, im Protokoll oder in einer
+//! Befehlszeile.
 //!
 //! Wird von anpassen.py nach src/ kopiert.
 use hbb_common::{bail, log, tls::TlsType, tokio, ResultType};
@@ -19,6 +21,8 @@ use std::{
 const ADRESSE: &str = "https://support.quasebarth.org/z";
 const NAME: &str = "techkaepsele-fernzugriff";
 const ARGUMENT: &str = "--einrichten";
+/// Zweiter Teil, gestartet aus dem installierten Programm.
+const ABSCHLUSS: &str = "abschluss";
 const CODE_LAENGE: usize = 10;
 
 fn ist_code(code: &str) -> bool {
@@ -68,7 +72,14 @@ pub fn start(args: &[String]) -> bool {
         }
         return true;
     }
-    match einrichten(&code) {
+    if args.get(2).map(String::as_str) != Some(ABSCHLUSS) {
+        if let Err(e) = installieren(&code) {
+            melde_fehler(&e);
+        }
+        entpacktes_loeschen();
+        return true;
+    }
+    match abschliessen(&code) {
         Ok((id, online)) => {
             let mut text = format!("Der Fernzugriff ist eingerichtet.\n\nID: {id}\n\nDer Zugang steht jetzt in der Kundenakte.");
             if !online {
@@ -76,17 +87,39 @@ pub fn start(args: &[String]) -> bool {
             }
             melde(&text, true);
         }
-        Err(e) => melde(
-            &format!("Der Fernzugriff wurde nicht fertig eingerichtet.\n\n{e}"),
-            false,
-        ),
+        Err(e) => melde_fehler(&e),
     }
-    entpacktes_loeschen();
     true
 }
 
-fn einrichten(code: &str) -> ResultType<(String, bool)> {
+fn melde_fehler(e: &hbb_common::anyhow::Error) {
+    melde(
+        &format!("Der Fernzugriff wurde nicht fertig eingerichtet.\n\n{e}"),
+        false,
+    );
+}
+
+fn installieren(code: &str) -> ResultType<()> {
     // Zuerst der Code: Ist er ungueltig, bleibt der Server unveraendert.
+    passwort_holen(code)?;
+    log::info!("Installation beginnt");
+    crate::platform::install_me("", "".to_owned(), true, false)?;
+    let (_, _, _, exe) = crate::platform::get_install_info();
+    if !Path::new(&exe).is_file() {
+        bail!("Die Installation ist fehlgeschlagen.");
+    }
+    // Wartet, bis auch das Ergebnisfenster geschlossen ist.
+    let ende = Command::new(&exe)
+        .args([ARGUMENT, code, ABSCHLUSS])
+        .status()?;
+    log::info!("Abschluss beendet: {ende}");
+    if !ende.success() {
+        bail!("Das installierte Programm wurde unerwartet beendet ({ende}).");
+    }
+    Ok(())
+}
+
+fn passwort_holen(code: &str) -> ResultType<String> {
     let antwort = anfrage(&serde_json::json!({ "code": code }), 4)?;
     let passwort = serde_json::from_str::<serde_json::Value>(&antwort)
         .ok()
@@ -95,9 +128,11 @@ fn einrichten(code: &str) -> ResultType<(String, bool)> {
     if passwort.len() < 32 {
         bail!("Unerwartete Antwort des Cockpits.");
     }
+    Ok(passwort)
+}
 
-    log::info!("Installation beginnt");
-    crate::platform::install_me("", "".to_owned(), true, false)?;
+fn abschliessen(code: &str) -> ResultType<(String, bool)> {
+    let passwort = passwort_holen(code)?;
     let mut id = String::new();
     for _ in 0..90 {
         if crate::platform::is_self_service_running() {

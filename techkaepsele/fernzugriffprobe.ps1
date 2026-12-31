@@ -58,7 +58,7 @@ Soll 'Rechnername gemeldet' ($m.rechner -eq $env:COMPUTERNAME)
 $s = Get-CimInstance Win32_Service -Filter "Name='$name'"
 Soll 'Dienst laeuft und startet automatisch' ($s.State -eq 'Running' -and $s.StartMode -eq 'Auto')
 $toml = "$(Get-ChildItem $cfg -Filter *.toml -ErrorAction SilentlyContinue | Get-Content -Raw)"
-Soll 'Passwort gesetzt, nicht im Klartext' ($toml -match "(?m)^password = '.{20,}'" -and $toml -notmatch 'Probe123')
+Soll 'Passwort gesetzt, nicht im Klartext' ($toml -match "(?m)^password = ['`"].{20,}['`"]" -and $toml -notmatch 'Probe123')
 Soll 'am Vermittlungsserver angemeldet' (Warten 60 { "$(Get-ChildItem $cfg -Filter *.toml | Get-Content -Raw)" -match 'key_confirmed = true' })
 Soll 'entpackter Ordner ist weg' (Warten 45 { -not (Test-Path "$env:LOCALAPPDATA\$name") })
 Soll 'Passwort nicht im Protokoll' (-not (Get-ChildItem "$env:APPDATA\$name", "$cfg\.." -Recurse -Filter *.log -ErrorAction SilentlyContinue | Select-String 'Probe123'))
@@ -79,7 +79,7 @@ Soll 'Deinstallation entfernt Dienst und Programm' (Warten 60 { -not (Get-Servic
 
 Stop-Job $dienst
 Get-ChildItem "$env:APPDATA\$name\log", "$cfg\..\log" -Recurse -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName; Get-Content $_.FullName -Tail 60 } | Out-File -Encoding utf8 probe\protokoll.txt
-Get-Content probe\protokoll.txt -Tail 120
+Get-Content probe\protokoll.txt | Where-Object { $_ -match 'einrichten|ipc|WARN' -and $_ -notmatch 'hwcodec' } | Select-Object -First 80
 $fehler | ForEach-Object { Write-Output "::error::$_" }
 if ($fehler.Count) { exit 1 }
 exit 0
