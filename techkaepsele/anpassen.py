@@ -151,6 +151,21 @@ if FEST:
     # Die Suche im lokalen Netz ist aus, der Port dafuer bliebe trotzdem offen.
     ersetze('src/rendezvous_mediator.rs', 'let start_lan_listening = crate::platform::is_installed();',
             'let start_lan_listening = false;')
+    # Die Deinstallation nimmt auch Einstellungen (Passwort, ID) und Protokolle mit,
+    # beim Dienst und in jedem Benutzerprofil. Nur hier, nicht in get_uninstall():
+    # Das laeuft auch beim Einrichten ueber einen alten Stand, die ID soll bleiben.
+    ersetze('src/platform/windows.rs', '    run_cmds(get_uninstall(kill_self, true)?, true, "uninstall")\n',
+            '    let daten = format!(\n'
+            '        "\n'
+            '    if exist \\"%SystemRoot%\\\\ServiceProfiles\\\\LocalService\\\\AppData\\\\Roaming\\\\{app_name}\\" rd /s /q \\"%SystemRoot%\\\\ServiceProfiles\\\\LocalService\\\\AppData\\\\Roaming\\\\{app_name}\\"\n'
+            '    for /d %%u in (\\"%PUBLIC%\\\\..\\\\*\\") do if exist \\"%%u\\\\AppData\\\\Roaming\\\\{app_name}\\" rd /s /q \\"%%u\\\\AppData\\\\Roaming\\\\{app_name}\\"\n'
+            '    ",\n'
+            '        app_name = crate::get_app_name(),\n'
+            '    );\n'
+            '    run_cmds(get_uninstall(kill_self, true)? + &daten, true, "uninstall")\n')
+    # Volle Fassung unter "Installierte Apps", sonst steht bei jedem Build 1.5.5.
+    ersetze('src/platform/windows.rs', 'reg add {subkey} /f /v DisplayVersion /t REG_SZ /d \\"{version}\\"\nreg add {subkey} /f /v Version ',
+            f'reg add {{subkey}} /f /v DisplayVersion /t REG_SZ /d \\"{os.environ["CLIENT_VERSION"]}\\"\nreg add {{subkey}} /f /v Version ', 2)
 
 # 6. Der Selbstentpacker kopiert sonst eine Windows-Systemdatei (RuntimeBroker)
 #    fuer den Privatmodus. Der ist aus, und Virenscanner stoeren sich daran.

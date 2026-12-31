@@ -2,7 +2,8 @@
 # spielt ein kleiner Webserver auf diesem Rechner (hosts-Eintrag und eigenes
 # Zertifikat); der Vermittlungsserver ist der echte. Geprueft wird: falscher Code
 # aendert nichts, Dienst laeuft, Passwort gesetzt, ID gemeldet, kein fremdes Ziel,
-# ID ueberlebt den Neustart, Deinstallation entfernt alles.
+# ID ueberlebt Neustart und erneutes Einrichten, Deinstallation entfernt alles
+# samt Einstellungen und Protokollen.
 param([string]$Exe)
 $ErrorActionPreference = 'Continue'
 $name = 'techkaepsele-fernzugriff'
@@ -81,11 +82,29 @@ Restart-Service $name -Force; Start-Sleep 15
 $id = (& "$programm\$name.exe" --get-id | Out-String).Trim()
 Soll "ID nach Neustart gleich ($id)" ($id -eq $m.id)
 
+$schluessel = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$name"
+$anzeige = (Get-ItemProperty $schluessel -ErrorAction SilentlyContinue).DisplayVersion
+Soll "volle Fassung unter Installierte Apps ($anzeige)" ($anzeige -eq $env:CLIENT_VERSION)
+
+# Noch einmal ueber den vorhandenen Stand: Die ID muss bleiben.
+$vorher = @(Zeilen | Where-Object { $_ -match '"id":' }).Count
+Start-Process "$ordner\$name-GUTERCODE1 (1).exe"
+Soll 'noch einmal eingerichtet' (Warten 240 { @(Zeilen | Where-Object { $_ -match '"id":' }).Count -gt $vorher })
+$m2 = (Zeilen | Where-Object { $_ -match '"id":' } | Select-Object -Last 1) -replace '^\S+ ', '' | ConvertFrom-Json
+Soll "ID beim erneuten Einrichten gleich ($($m2.id))" ($m2.id -eq $m.id)
+$null = Warten 45 { -not (Test-Path "$env:LOCALAPPDATA\$name") }
+
+# Vor der Deinstallation, danach sind die Protokolle weg
+Get-ChildItem "$env:APPDATA\$name\log", "$cfg\..\log" -Recurse -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName; Get-Content $_.FullName -Tail 60 } | Out-File -Encoding utf8 probe\protokoll.txt
 Start-Process "$programm\$name.exe" -ArgumentList '--uninstall'
 Soll 'Deinstallation entfernt Dienst und Programm' (Warten 60 { -not (Get-Service $name -ErrorAction SilentlyContinue) -and -not (Test-Path "$programm\$name.exe") })
+$reste = @("$env:SystemRoot\ServiceProfiles\LocalService", "$env:SystemRoot\System32\config\systemprofile") + @(Get-ChildItem C:\Users -Directory -Force | ForEach-Object { $_.FullName }) |
+  ForEach-Object { "$_\AppData\Roaming\$name"; "$_\AppData\Local\$name" }
+$null = Warten 45 { -not ($reste | Where-Object { Test-Path $_ }) }
+$da = @($reste | Where-Object { Test-Path $_ })
+Soll "Deinstallation laesst keine Einstellungen zurueck ($($da -join ', '))" ($da.Count -eq 0)
 
 Stop-Job $dienst
-Get-ChildItem "$env:APPDATA\$name\log", "$cfg\..\log" -Recurse -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName; Get-Content $_.FullName -Tail 60 } | Out-File -Encoding utf8 probe\protokoll.txt
 Get-Content probe\protokoll.txt | Where-Object { $_ -match 'einrichten|ipc|WARN' -and $_ -notmatch 'hwcodec' } | Select-Object -First 80
 $fehler | ForEach-Object { Write-Output "::error::$_" }
 if ($fehler.Count) { exit 1 }

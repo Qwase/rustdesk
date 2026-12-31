@@ -18,7 +18,8 @@ Mit `variante: fernzugriff` entsteht statt des portablen Programms ein fester
 Zugang (`fernzugriff.json`, `einrichten.rs`): Der Doppelklick installiert ihn als
 Windows-Dienst. Der Einmal-Code im Dateinamen holt das Passwort vom Cockpit
 (`support.quasebarth.org/z`); in der Datei selbst steht kein Passwort. Der Build
-richtet den Dienst zur Probe ein und entfernt ihn wieder (`fernzugriffprobe.ps1`).
+richtet den Dienst zur Probe ein und entfernt ihn wieder (`fernzugriffprobe.ps1`). Die Deinstallation nimmt
+auch Einstellungen und Protokolle mit; erneutes Einrichten behält die ID.
 
 ## Neue Fassung
 
