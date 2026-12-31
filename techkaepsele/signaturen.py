@@ -162,4 +162,5 @@ def main(a) -> None:
         raise SystemExit(__doc__)
 
 
-main(sys.argv[1:])
+if __name__ == '__main__':
+    main(sys.argv[1:])
